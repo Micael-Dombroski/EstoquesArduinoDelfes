@@ -10,7 +10,7 @@ import { mensagemDeErro } from "@/lib/errors";
 import type { PerfilUsuario } from "@/lib/types";
 
 const CHAVE_OCULTAR_LOGIN_RAPIDO = "estoque:ocultar_login_rapido";
-const CHAVE_CONTAS_RAPIDAS = "estoque:contas_login_rapido_v1";
+const CHAVE_CONTAS_RAPIDAS = "estoque:contas_login_rapido";
 
 type ContaLoginRapido = {
   perfil: PerfilUsuario;
@@ -19,33 +19,6 @@ type ContaLoginRapido = {
   senha: string;
 };
 
-const CONTAS_INICIAIS: ContaLoginRapido[] = [
-  {
-    perfil: "ALMOXARIFADO",
-    nome: "Carlos Eduardo Rocha",
-    email: "almoxarifado@estoque.local",
-    senha: "123456",
-  },
-  {
-    perfil: "COMPRAS",
-    nome: "Paula Ribeiro",
-    email: "compras@estoque.local",
-    senha: "123456",
-  },
-  {
-    perfil: "SUPERVISOR",
-    nome: "Roberto Nunes",
-    email: "supervisor@estoque.local",
-    senha: "123456",
-  },
-  {
-    perfil: "SOLICITANTE",
-    nome: "Ana Beatriz Lima",
-    email: "solicitante@estoque.local",
-    senha: "123456",
-  },
-];
-
 function destinoPadrao(perfil: PerfilUsuario): string {
   if (perfil === "SOLICITANTE") return "/saida";
   if (perfil === "COMPRAS") return "/pedidos";
@@ -53,14 +26,14 @@ function destinoPadrao(perfil: PerfilUsuario): string {
 }
 
 function carregarContasSalvas(): ContaLoginRapido[] {
-  if (typeof window === "undefined") return CONTAS_INICIAIS;
+  if (typeof window === "undefined") return [];
   try {
     const salvo = window.localStorage.getItem(CHAVE_CONTAS_RAPIDAS);
-    if (!salvo) return CONTAS_INICIAIS;
+    if (!salvo) return [];
     const parsed = JSON.parse(salvo);
-    return Array.isArray(parsed) ? (parsed as ContaLoginRapido[]) : CONTAS_INICIAIS;
+    return Array.isArray(parsed) ? (parsed as ContaLoginRapido[]) : [];
   } catch {
-    return CONTAS_INICIAIS;
+    return [];
   }
 }
 
