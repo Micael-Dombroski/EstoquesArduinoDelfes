@@ -1,10 +1,27 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
-  title: "Estoque",
-  description: "Controle de estoque",
+  title: "Estoque Delfes — Controle & Reposição Inteligente",
+  description:
+    "Sistema de controle de estoque, separação de materiais, ordens de compra e reposição inteligente.",
+  applicationName: "Estoque Delfes",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Estoque Delfes",
+  },
+  formatDetection: {
+    telephone: false,
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#1D4ED8" },
+    { media: "(prefers-color-scheme: dark)", color: "#0F172A" },
+  ],
 };
 
 const scriptTema = `

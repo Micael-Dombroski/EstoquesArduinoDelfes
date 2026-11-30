@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTema } from "@/app/providers";
+import { BotaoInstalarApp, LogoEstoque } from "@/components/instalar-app";
 import {
   ROTULO_PERFIL,
   podeBaixarRetirada,
@@ -79,7 +80,15 @@ export function Nav() {
     <>
       {/* Desktop: barra lateral */}
       <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col gap-1 border-r border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 md:flex">
-        <p className="mb-4 px-3 text-lg font-semibold">Estoque</p>
+        <div className="mb-4 flex items-center gap-2.5 px-2">
+          <LogoEstoque className="size-8" />
+          <div className="min-w-0">
+            <p className="truncate text-base font-bold leading-tight">Estoque Delfes</p>
+            <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+              Controle & Reposição
+            </p>
+          </div>
+        </div>
         {linksVisiveis.map((l) => (
           <Link
             key={l.href}
@@ -115,6 +124,7 @@ export function Nav() {
         ))}
 
         <div className="mt-auto space-y-3 border-t border-slate-200 pt-4 dark:border-slate-800">
+          <BotaoInstalarApp variante="sidebar" />
           {usuario && infoPerfil && (
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/50">
               <div className="mb-1 flex items-center justify-between gap-2">
