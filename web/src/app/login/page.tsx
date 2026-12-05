@@ -4,13 +4,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useTema } from "@/app/providers";
+import { BotaoInstalarApp, LogoEstoque } from "@/components/instalar-app";
 import { api } from "@/lib/api";
 import { ROTULO_PERFIL, salvarSessao, type Sessao } from "@/lib/auth";
 import { mensagemDeErro } from "@/lib/errors";
 import type { PerfilUsuario } from "@/lib/types";
 
 const CHAVE_OCULTAR_LOGIN_RAPIDO = "estoque:ocultar_login_rapido";
-const CHAVE_CONTAS_RAPIDAS = "estoque:contas_login_rapido_v1";
+const CHAVE_CONTAS_RAPIDAS = "estoque:contas_login_rapido";
 
 type ContaLoginRapido = {
   perfil: PerfilUsuario;
@@ -19,33 +20,6 @@ type ContaLoginRapido = {
   senha: string;
 };
 
-const CONTAS_INICIAIS: ContaLoginRapido[] = [
-  {
-    perfil: "ALMOXARIFADO",
-    nome: "Carlos Eduardo Rocha",
-    email: "almoxarifado@estoque.local",
-    senha: "123456",
-  },
-  {
-    perfil: "COMPRAS",
-    nome: "Paula Ribeiro",
-    email: "compras@estoque.local",
-    senha: "123456",
-  },
-  {
-    perfil: "SUPERVISOR",
-    nome: "Roberto Nunes",
-    email: "supervisor@estoque.local",
-    senha: "123456",
-  },
-  {
-    perfil: "SOLICITANTE",
-    nome: "Ana Beatriz Lima",
-    email: "solicitante@estoque.local",
-    senha: "123456",
-  },
-];
-
 function destinoPadrao(perfil: PerfilUsuario): string {
   if (perfil === "SOLICITANTE") return "/saida";
   if (perfil === "COMPRAS") return "/pedidos";
@@ -53,14 +27,14 @@ function destinoPadrao(perfil: PerfilUsuario): string {
 }
 
 function carregarContasSalvas(): ContaLoginRapido[] {
-  if (typeof window === "undefined") return CONTAS_INICIAIS;
+  if (typeof window === "undefined") return [];
   try {
     const salvo = window.localStorage.getItem(CHAVE_CONTAS_RAPIDAS);
-    if (!salvo) return CONTAS_INICIAIS;
+    if (!salvo) return [];
     const parsed = JSON.parse(salvo);
-    return Array.isArray(parsed) ? (parsed as ContaLoginRapido[]) : CONTAS_INICIAIS;
+    return Array.isArray(parsed) ? (parsed as ContaLoginRapido[]) : [];
   } catch {
-    return CONTAS_INICIAIS;
+    return [];
   }
 }
 
@@ -185,25 +159,31 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center p-4">
       <div
-        className={`mb-4 flex w-full items-center justify-between gap-3 ${
+        className={`mb-4 flex w-full flex-wrap items-center justify-between gap-3 ${
           exibirPainelRapido ? "max-w-2xl" : "max-w-md"
         }`}
       >
-        <div>
-          <h1 className="text-2xl font-bold">Sistema de Estoque</h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            {exibirPainelRapido
-              ? "Entre com sua conta ou escolha um acesso salvo ao lado"
-              : "Entre com seu e-mail e senha para acessar o sistema"}
-          </p>
+        <div className="flex items-center gap-3">
+          <LogoEstoque className="size-11" />
+          <div>
+            <h1 className="text-2xl font-bold leading-tight">Estoque Delfes</h1>
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              {exibirPainelRapido
+                ? "Entre com sua conta ou escolha um acesso salvo ao lado"
+                : "Entre com seu e-mail e senha para acessar o sistema"}
+            </p>
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={alternarTema}
-          className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-        >
-          Tema: {tema === "escuro" ? "Escuro" : "Claro"}
-        </button>
+        <div className="flex items-center gap-2">
+          <BotaoInstalarApp variante="compacto" />
+          <button
+            type="button"
+            onClick={alternarTema}
+            className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            Tema: {tema === "escuro" ? "Escuro" : "Claro"}
+          </button>
+        </div>
       </div>
 
       <div
