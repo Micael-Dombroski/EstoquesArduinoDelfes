@@ -37,7 +37,6 @@ const LINKS: LinkNav[] = [
   { href: "/recebimento", rotulo: "Recebimento (OC / NF)", curto: "Recebimento", icone: "caminhao", badge: "nf", apenasCompras: true },
   { href: "/produtos", rotulo: "Produtos", curto: "Produtos", icone: "lista" },
   { href: "/fornecedores", rotulo: "Fornecedores", curto: "Fornecedores", icone: "predio", ocultoSolicitante: true },
-  { href: "/exportar", rotulo: "Exportar planilhas", curto: "Exportar", icone: "baixar", ocultoSolicitante: true },
   { href: "/usuarios", rotulo: "Usuários", curto: "Usuários", icone: "usuarios", apenasSupervisor: true },
 ];
 
@@ -185,48 +184,33 @@ function ItemBarra({
   );
 }
 
-function SeletorTema({ tema, definirTema }: { tema: Tema; definirTema: (t: Tema) => void }) {
-  const opcoes: { id: Tema; rotulo: string; icone: ReactNode }[] = [
-    { id: "claro", rotulo: "Claro", icone: <IconeSol /> },
-    { id: "escuro", rotulo: "Escuro", icone: <IconeLua /> },
-  ];
+function BotaoTema({ tema, definirTema, compacto = false }: { tema: Tema; definirTema: (t: Tema) => void; compacto?: boolean }) {
+  const proximoTema: Tema = tema === "escuro" ? "claro" : "escuro";
+  const rotulo = tema === "escuro" ? "Ativar modo claro" : "Ativar modo escuro";
+
   return (
-    <div
-      role="group"
-      aria-label="Escolher tema"
-      className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800"
+    <button
+      type="button"
+      onClick={() => definirTema(proximoTema)}
+      aria-label={rotulo}
+      title={rotulo}
+      className={`flex h-11 w-full items-center justify-center gap-3 rounded-lg px-3 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 lg:justify-start dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white ${FOCO}`}
     >
-      {opcoes.map((o) => (
-        <button
-          key={o.id}
-          type="button"
-          onClick={() => definirTema(o.id)}
-          aria-pressed={tema === o.id}
-          className={`flex h-10 items-center justify-center gap-1.5 rounded-md text-sm font-medium transition-colors ${FOCO} ${
-            tema === o.id
-              ? "bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-slate-100"
-              : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
-          }`}
-        >
-          {o.icone}
-          {o.rotulo}
-        </button>
-      ))}
-    </div>
+      {tema === "escuro" ? <IconeSol /> : <IconeLua />}
+      <span className={compacto ? "hidden lg:inline" : ""}>{tema === "escuro" ? "Modo claro" : "Modo escuro"}</span>
+    </button>
   );
 }
 
 type PainelContaProps = {
   usuario: Usuario;
   info: { nome: string; cor: string };
-  tema: Tema;
-  definirTema: (t: Tema) => void;
   onSair: () => void;
   children?: ReactNode; // telas extras (só na folha do celular)
 };
 
-// Conteúdo do menu da conta: perfil, tema, instalação e saída. Usado no popover (tablet/desktop) e na folha (celular).
-function PainelConta({ usuario, info, tema, definirTema, onSair, children }: PainelContaProps) {
+// Conteúdo do menu da conta: perfil, instalação e saída.
+function PainelConta({ usuario, info, onSair, children }: PainelContaProps) {
   return (
     <div className="divide-y divide-slate-200 dark:divide-slate-800">
       {children}
@@ -239,10 +223,6 @@ function PainelConta({ usuario, info, tema, definirTema, onSair, children }: Pai
             {info.nome}
           </span>
         </div>
-      </div>
-      <div className="px-3 py-3">
-        <p className="mb-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">Tema</p>
-        <SeletorTema tema={tema} definirTema={definirTema} />
       </div>
       <div className="space-y-1 pt-2">
         <BotaoInstalarApp variante="menu" />
@@ -336,8 +316,12 @@ export function Nav() {
           ))}
         </nav>
 
+        <div className="mt-3 border-t border-slate-200 pt-3 dark:border-slate-800">
+          <BotaoTema tema={tema} definirTema={definirTema} compacto />
+        </div>
+
         {usuario && infoPerfil && (
-          <div className="relative mt-3 border-t border-slate-200 pt-3 dark:border-slate-800">
+          <div className="relative mt-2 border-t border-slate-200 pt-3 dark:border-slate-800">
             <button
               type="button"
               onClick={() => setMenuAberto((v) => !v)}
@@ -369,13 +353,7 @@ export function Nav() {
                   aria-label="Conta e preferências"
                   className="absolute bottom-0 left-full z-20 ml-2 w-72 rounded-xl border border-slate-200 bg-white p-2 shadow-xl lg:ml-6 dark:border-slate-700 dark:bg-slate-900"
                 >
-                  <PainelConta
-                    usuario={usuario}
-                    info={infoPerfil}
-                    tema={tema}
-                    definirTema={definirTema}
-                    onSair={sair}
-                  />
+                  <PainelConta usuario={usuario} info={infoPerfil} onSair={sair} />
                 </div>
               </>
             )}
@@ -445,7 +423,10 @@ export function Nav() {
                 <Icone nome="fechar" className="size-5" />
               </button>
             </div>
-            <PainelConta usuario={usuario} info={infoPerfil} tema={tema} definirTema={definirTema} onSair={sair}>
+            <PainelConta usuario={usuario} info={infoPerfil} onSair={sair}>
+              <div className="px-1 pb-2">
+                <BotaoTema tema={tema} definirTema={definirTema} />
+              </div>
               {noMais.length > 0 && (
                 <div className="space-y-1 pb-2">
                   {noMais.map((l) => {
