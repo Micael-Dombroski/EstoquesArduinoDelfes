@@ -14,7 +14,7 @@ Sistema web completo de controle de estoque industrial e laboratorial com **cont
 
 | Camada | Tecnologia |
 |---|---|
-| **Frontend (`web/`)** | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, TanStack Query v5, Sonner (Toasts), Tema Claro/Escuro |
+| **Frontend (`web/`)** | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, TanStack Query v5, Sonner (Toasts), Tema Claro/Escuro, **PWA instalável** (manifest + service worker), layout responsivo (desktop, tablet e celular) |
 | **Backend (`back/`)** | Node.js (22.x–24.x), Express 5, TypeScript (`tsx` + `nodemon` em desenvolvimento), Zod (validação estrita) |
 | **ORM e Acesso a Dados** | Prisma ORM 7 (`@prisma/adapter-pg` + driver `pg`) |
 | **Banco de Dados** | PostgreSQL 16 (`postgres:16-alpine`) provisionado via **Docker Compose** |
@@ -60,7 +60,8 @@ EstoquesArduinoDelfes/
 │   ├── src/
 │   │   ├── app/                    # Rotas App Router (/login, /, /saida, /pedidos, /recebimento,
 │   │   │                           # /produtos, /fornecedores, /usuarios)
-│   │   ├── components/             # Barra de navegação responsiva com badges (Nav), paginação, etc.
+│   │   ├── components/             # Navegação responsiva com badges (Nav), ícones, instalação do PWA
+│   │   │                           # (instalar-app), paginação, etc.
 │   │   ├── features/               # Componentes de domínio (saida, entradas, recebimento,
 │   │   │                           # reposicao, produtos, fornecedores, usuarios)
 │   │   └── lib/                    # Cliente HTTP (api), sessão/RBAC (auth), hooks React Query, tipos
@@ -151,6 +152,10 @@ npm run dev
 
 O frontend estará disponível em **`http://localhost:3001`** (configurado com proxy automático de `/api/v1/*` para a API na porta `3000`).
 
+> **Importante:** a API usa a porta `3000` e o frontend a `3001`. Não suba os dois na mesma porta, ou o proxy `/api` não aponta para a API.
+>
+> Para instalar o sistema como aplicativo no computador, veja a [seção 7](#7-instalar-como-aplicativo-no-desktop-pwa). Para abrir no celular durante o desenvolvimento, veja a [seção 8](#8-acessar-pelo-celular-rede-local).
+
 ---
 
 ## 5. Perfis de Acesso (RBAC) e Contas de Demonstração
@@ -186,11 +191,165 @@ Na tela de login (`http://localhost:3001/login`), é possível autenticar digita
 7. **Recebimento de Materiais em 2 Etapas — OC + NF (`/recebimento`):**
    - **Etapa 1 (Almoxarifado):** registra chegada física (total/parcial) por OC, ficando em `AGUARDANDO_NF`.
    - **Etapa 2 (Setor de Compras / Supervisor):** vincula a **Nota Fiscal (NF)** e credita efetivamente os materiais no saldo do estoque.
-8. **Gestão de Fornecedores (`/fornecedores`) e Tema Claro/Escuro (`Claro` / `Escuro`)**.
+8. **Gestão de Fornecedores (`/fornecedores`) e Tema Claro/Escuro (`Claro` / `Escuro`)**, com o seletor de tema no menu da conta (clique no seu nome na barra lateral ou em **Mais** no celular) e na tela de login.
+9. **Interface Responsiva e PWA:**
+   - **Desktop:** barra lateral completa com ícones e contadores. **Tablet:** trilho de ícones. **Celular:** barra inferior com as telas principais e o botão **Mais** (demais telas, perfil, tema e sair).
+   - **Produtos:** filtro por situação (Crítico / Atenção / Ok), ordenação por urgência, barra de cobertura do saldo, busca por várias palavras e cards no celular.
+   - Instalável como aplicativo (seção 7) e preparado para as áreas seguras de iPhone e Android.
 
 ---
 
-## 7. Principais Endpoints da API (`/api/v1`)
+## 7. Instalar como Aplicativo no Desktop (PWA)
+
+O sistema é um **PWA** (Progressive Web App): pode ser instalado e aberto em **janela própria**, sem barra de endereço, com ícone no Menu Iniciar ou na Área de Trabalho.
+
+### Requisitos
+
+- Navegador baseado em Chromium: **Google Chrome, Microsoft Edge ou Brave** (recomendado).
+- O sistema precisa estar aberto em **`http://localhost:3001`** (em desenvolvimento, o `localhost` é aceito como endereço seguro) ou em um endereço **`https://`** (produção).
+- Pelo IP da rede (`http://192.168.x.x:3001`) a instalação **não é oferecida**, porque o navegador exige HTTPS. Isso vale para celulares também (veja a [seção 8](#8-acessar-pelo-celular-rede-local)).
+- Frontend e API em execução (seção 4).
+
+### Opção 1: botão do próprio sistema (mais simples)
+
+1. Abra `http://localhost:3001`.
+2. Clique em **Instalar App**:
+   - na **tela de login**: botão no topo da página;
+   - **já logado**: clique no seu nome (canto inferior esquerdo) e escolha **Instalar como aplicativo**.
+3. Confirme em **Instalar** na caixa que o navegador mostrar.
+
+Se o navegador ainda não liberou a instalação em 1 clique, o sistema abre um guia com os passos das opções 2 e 3.
+
+### Opção 2: pelo menu do navegador
+
+| Navegador | Como instalar |
+|---|---|
+| **Chrome** | Clique no ícone **Instalar Estoque Delfes** (computador com seta) no canto direito da barra de endereço. Ou: menu **⋮** → **Salvar e compartilhar** → **Instalar página como app...** |
+| **Edge** | Menu **⋯** → **Aplicativos** → **Instalar este site como um aplicativo** |
+| **Brave** | Mesmo ícone de instalação na barra de endereço. Se não aparecer, use o menu **☰** e procure por **Instalar Estoque Delfes** |
+| **Safari (macOS 14 ou superior)** | Menu **Arquivo** → **Adicionar ao Dock** |
+| **Firefox** | Suporte limitado para instalar como aplicativo no computador. Prefira Chrome, Edge ou Brave |
+
+### Opção 3: atalho em janela dedicada no Linux
+
+No guia que o sistema abre (**Instalar App**), a **Opção 2** traz o botão **Copiar comando de atalho**. Cole o comando no terminal para criar o ícone **Estoque Delfes** na Área de Trabalho e no Menu de Aplicativos, abrindo em janela dedicada (`--app`).
+
+Esse atalho não é uma instalação completa do PWA. Se o sistema continuar mostrando o convite para instalar dentro da janela, use o botão **Já uso como app, não mostrar mais** no guia.
+
+### Depois de instalar
+
+- **Abrir:** pelo Menu Iniciar (Windows), Launchpad ou pasta *Aplicativos do Chrome* (macOS) ou Menu de Aplicativos (Linux). Pode fixar na barra de tarefas.
+- Dentro do aplicativo, os botões de instalação **desaparecem** automaticamente.
+- **Mudou a porta ou o endereço?** O aplicativo instalado fica ligado ao endereço original. Se você instalou em `localhost:3000` e hoje roda em `localhost:3001`, são aplicativos diferentes: desinstale o antigo e instale de novo.
+- **Desinstalar:** com o aplicativo aberto, menu **⋮** da janela → **Desinstalar Estoque Delfes**. Ou abra `chrome://apps`, clique com o botão direito no ícone e escolha **Remover** (no Edge: `edge://apps`).
+
+---
+
+## 8. Acessar pelo Celular (Rede Local)
+
+Durante o desenvolvimento, dá para abrir o sistema no celular usando o IP do computador que roda o `npm run dev`.
+
+### Requisitos
+
+- Celular e computador na **mesma rede (mesmo roteador)**. O computador pode estar por **cabo** e o celular no **Wi-Fi do mesmo roteador**.
+- O celular deve usar o **Wi-Fi**, não os dados móveis. Se o roteador tiver rede de convidados ou isolamento de dispositivos, use a rede principal.
+- Os endereços devem ter o mesmo início (ex.: PC em `192.168.0.15` e celular em `192.168.0.20`).
+
+### Passo 1: descobrir o IP do computador
+
+| Sistema | Comando | Onde está o IP |
+|---|---|---|
+| **Windows** | `ipconfig` | Campo **Endereço IPv4** do adaptador **Ethernet** (cabo) ou **Wi-Fi** |
+| **Linux** | `hostname -I` | Primeiro endereço da lista |
+| **macOS** | `ipconfig getifaddr en0` | O endereço exibido (Wi-Fi; use `en1` se vier vazio) |
+
+### Passo 2: liberar o IP no Next.js
+
+O Next.js 16 bloqueia o servidor de desenvolvimento para endereços não autorizados. A lista de IPs permitidos fica na variável `DEV_ORIGINS`, lida pelo `web/next.config.ts`.
+
+Dentro de `web/`, crie o arquivo `.env.local` a partir do exemplo e preencha com o IP do passo 1:
+
+```bash
+# Linux / macOS
+cp .env.example .env.local
+# Windows (CMD)
+copy .env.example .env.local
+```
+
+```ini
+# web/.env.local
+DEV_ORIGINS=192.168.0.15
+```
+
+Vários endereços são separados por vírgula (`DEV_ORIGINS=192.168.0.15,192.168.0.20`). O arquivo `.env.local` é pessoal e **não vai para o Git**; o `.env.example` documenta a variável.
+
+O `next.config.ts` usa a variável assim:
+
+```ts
+allowedDevOrigins: (process.env.DEV_ORIGINS ?? "")
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean),
+```
+
+### Passo 3: subir API e frontend
+
+Com o banco no ar (seção 4), em dois terminais:
+
+```bash
+cd back && npm run dev    # API em http://localhost:3000
+cd web && npm run dev     # Frontend em http://localhost:3001
+```
+
+O servidor de desenvolvimento do Next.js já escuta em todas as interfaces de rede. Se o celular não conectar, rode `npx next dev -p 3001 -H 0.0.0.0` para forçar. Reinicie o `npm run dev` sempre que alterar o `.env.local` ou o `next.config.ts`.
+
+Só a porta **3001** precisa ficar acessível ao celular: as chamadas `/api/...` passam pelo proxy do Next.js e chegam à API dentro do próprio computador.
+
+### Passo 4: liberar a porta no Firewall (Windows)
+
+Na primeira execução, o Windows costuma perguntar se libera o Node.js: marque **Redes privadas**. Se não perguntou e o celular não abre a página, crie a regra em um **PowerShell como administrador**:
+
+```powershell
+New-NetFirewallRule -DisplayName "Estoque Web (3001)" -Direction Inbound -Protocol TCP -LocalPort 3001 -Profile Private -Action Allow
+```
+
+Se a sua rede estiver classificada como **Pública**, o Windows bloqueia mesmo com a regra: em **Configurações → Rede e Internet → Propriedades**, mude o tipo de perfil de rede para **Privada**.
+
+### Passo 5: abrir no celular
+
+No navegador do celular, acesse `http://IP-DO-PC:3001` (ex.: `http://192.168.0.15:3001`) e entre com uma das contas de demonstração da [seção 5](#5-perfis-de-acesso-rbac-e-contas-de-demonstração). Teste primeiro em `http://localhost:3001` no próprio computador, para separar problema do sistema de problema de rede.
+
+### Problemas comuns
+
+| Sintoma | Causa provável | Solução |
+|---|---|---|
+| Nada abre no celular | Firewall, rede **Pública** no Windows ou roteador isolando aparelhos | Passo 4; confira se estão na mesma rede e fora da rede de convidados |
+| A página abre, mas os botões não respondem | O IP do celular de acesso não está em `DEV_ORIGINS` | Confira o IP, corrija o `.env.local` e reinicie o `npm run dev` |
+| A página abre, mas o login falha ou os dados não carregam | API fora do ar, ou front e API na mesma porta | Confirme `back` em `3000` e `web` em `3001` |
+| Parou de funcionar depois de reiniciar o PC ou o roteador | O IP do computador mudou | Atualize o `DEV_ORIGINS`, ou reserve o IP do computador no roteador |
+| O botão **Instalar App** não aparece no celular | Instalação exige HTTPS | Veja a seção abaixo |
+
+### Instalar como aplicativo no celular
+
+Pelo IP da rede (`http://`), o navegador do celular **não oferece a instalação**. Há três caminhos:
+
+- **Android via cabo USB** (funciona com instalação):
+  1. Ative a **Depuração USB** nas opções do desenvolvedor e conecte o celular ao PC.
+  2. No Chrome do PC, abra `chrome://inspect/#devices` e marque **Discover USB devices**.
+  3. Em **Port forwarding**, adicione a porta `3001` apontando para `localhost:3001`.
+  4. No Chrome do celular, abra `http://localhost:3001`. Por ser `localhost`, a instalação é liberada.
+- **Túnel HTTPS (Android e iPhone):** use o [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) ou o ngrok para gerar um endereço `https://`:
+  ```bash
+  cloudflared tunnel --url http://localhost:3001
+  ```
+  Adicione o endereço gerado ao `DEV_ORIGINS` (por exemplo, `*.trycloudflare.com`) e reinicie o front. O endereço do túnel é **público**: qualquer pessoa com o link acessa o sistema, então feche o túnel quando terminar.
+- **Produção em HTTPS:** com o sistema publicado em `https://`, a instalação fica disponível normalmente:
+  - **Android (Chrome):** menu **⋮** → **Instalar app** (ou **Adicionar à tela inicial**).
+  - **iPhone (Safari):** botão **Compartilhar** → **Adicionar à Tela de Início**.
+
+---
+
+## 9. Principais Endpoints da API (`/api/v1`)
 
 | Método | Rota | Perfil Exigido | Descrição |
 |---|---|---|---|
@@ -212,7 +371,7 @@ Na tela de login (`http://localhost:3001/login`), é possível autenticar digita
 
 ---
 
-## 8. Documentação Complementar
+## 10. Documentação Complementar
 
 | Arquivo | Conteúdo |
 |---|---|
