@@ -18,6 +18,9 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover", // libera as áreas seguras (notch, barra de gestos) via env(safe-area-inset-*)
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#1D4ED8" },
     { media: "(prefers-color-scheme: dark)", color: "#0F172A" },
