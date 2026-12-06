@@ -196,7 +196,16 @@ Na tela de login (`http://localhost:3001/login`), é possível autenticar digita
    - **Desktop:** barra lateral completa com ícones e contadores. **Tablet:** trilho de ícones. **Celular:** barra inferior com as telas principais e o botão **Mais** (demais telas, perfil, tema e sair).
    - **Produtos:** filtro por situação (Crítico / Atenção / Ok), ordenação por urgência, barra de cobertura do saldo, busca por várias palavras e cards no celular.
    - Instalável como aplicativo (seção 7) e preparado para as áreas seguras de iPhone e Android.
-
+10. **Exportação de Dados para Planilhas (CSV) (`/exportar`):**
+    - **Módulo Frontend dedicado:** desenvolvido em Next.js, React e TypeScript, consumindo diretamente os endpoints existentes da API sem alterações no banco de dados (`extras.sql` e `schema.prisma` intocados).
+    - **Conjuntos de dados disponíveis:**
+      1. *Posição de estoque:* produtos, códigos, marcas, saldos atuais, estoques mínimos e situação.
+      2. *Consumo e retiradas:* pedidos, requisitantes, setores, produtos, quantidades solicitadas e separadas.
+      3. *Pedidos de compra:* ordens de compra, fornecedores, produtos, quantidades, preços e valores totais.
+      4. *Recebimentos:* notas fiscais, fornecedores, produtos, quantidades recebidas e datas.
+    - **Filtros avançados e período:** seleção individual ou em lote (gerando um arquivo separado por conjunto), filtros por *Este mês*, *Últimos 30 dias*, *Este ano* ou *Período personalizado* (com feedback visual em azul para períodos predefinidos e âmbar com ícone de edição para personalizados), além de opções para incluir produtos inativos e registros cancelados.
+    - **Formatação e Segurança:** arquivos CSV em codificação UTF-8 com separador `;`, cabeçalhos padronizados, uma linha por item, valores numéricos sem formatação monetária (facilitando tabelas dinâmicas e dashboards) e proteção contra interpretação indevida de valores textuais como fórmulas em planilhas.
+    - **Controle de Acesso (RBAC):** rota protegida no layout restrita exclusivamente aos perfis **Almoxarifado**, **Compras** e **Supervisor**.
 ---
 
 ## 7. Instalar como Aplicativo no Desktop (PWA)
