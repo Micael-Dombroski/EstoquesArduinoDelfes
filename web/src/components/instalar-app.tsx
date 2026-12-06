@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { Icone } from "@/components/icones";
 
@@ -12,6 +13,8 @@ interface BeforeInstallPromptEvent extends Event {
   }>;
   prompt(): Promise<void>;
 }
+
+type Plataforma = "android" | "ios" | "desktop";
 
 // Armazena o evento no escopo do módulo para não perder ao navegar entre /login e /
 let promptDiferidoGlobal: BeforeInstallPromptEvent | null = null;
@@ -49,6 +52,10 @@ function inscreverPwa(cb: () => void) {
   };
 }
 
+function semInscricao() {
+  return () => {};
+}
+
 // "standalone": rodando como app. "oculto": o usuário pediu para não ver mais o convite.
 // "pronto": o navegador liberou a instalação em 1 clique. "web": aba comum do navegador.
 function lerSnapshotPwa() {
@@ -65,6 +72,22 @@ function lerSnapshotPwa() {
   } catch {}
   if (promptDiferidoGlobal) return "pronto";
   return "web";
+}
+
+function detectarPlataformaCliente(): Plataforma {
+  if (typeof navigator === "undefined") return "desktop";
+  const ua = navigator.userAgent || "";
+  const ehIos =
+    /iPad|iPhone|iPod/i.test(ua) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (ehIos) return "ios";
+  if (/Android/i.test(ua)) return "android";
+  return "desktop";
+}
+
+function lerContextoSeguroCliente(): boolean {
+  if (typeof window === "undefined") return true;
+  return window.isSecureContext;
 }
 
 function ocultarConviteInstalacao() {
@@ -174,9 +197,42 @@ export function LogoEstoque({ className = "size-9" }: { className?: string }) {
   );
 }
 
-export function BotaoInstalarApp({ variante = "compacto" }: { variante?: "compacto" | "menu" }) {
+function IconeCompartilharIos() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="inline-block size-4 align-text-bottom text-blue-600 dark:text-blue-400"
+    >
+      <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+      <polyline points="16 6 12 2 8 6" />
+      <line x1="12" y1="2" x2="12" y2="15" />
+    </svg>
+  );
+}
+
+export function BotaoInstalarApp({
+  variante = "compacto",
+}: {
+  variante?: "compacto" | "menu" | "banner-mobile";
+}) {
   const estadoPwa = useSyncExternalStore(inscreverPwa, lerSnapshotPwa, lerSnapshotServidor);
+  const plataformaDetectada = useSyncExternalStore(
+    semInscricao,
+    detectarPlataformaCliente,
+    () => "desktop" as Plataforma,
+  );
+  const contextoSeguro = useSyncExternalStore(semInscricao, lerContextoSeguroCliente, () => true);
+
   const [modalAberto, setModalAberto] = useState(false);
+  const [abaPlataforma, setAbaPlataforma] = useState<Plataforma | null>(null);
+
+  const plataformaAtiva: Plataforma = abaPlataforma ?? plataformaDetectada;
 
   async function acionarInstalacao() {
     if (promptDiferidoGlobal) {
@@ -192,6 +248,7 @@ export function BotaoInstalarApp({ variante = "compacto" }: { variante?: "compac
         // Se falhar, abre o modal explicativo
       }
     }
+    setAbaPlataforma(null);
     setModalAberto(true);
   }
 
@@ -218,16 +275,279 @@ chmod +x ~/.local/share/applications/estoque-delfes.desktop && cp ~/.local/share
   // Já está usando como app (ou pediu para não ver o convite): não mostra nada.
   if (estadoPwa === "standalone" || estadoPwa === "oculto") return null;
 
+  const modal =
+    modalAberto && typeof document !== "undefined"
+      ? createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="titulo-modal-pwa"
+            className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-950/65 p-3 backdrop-blur-xs sm:items-center sm:p-4"
+          >
+            <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-center gap-3.5">
+                  <LogoEstoque className="size-14" />
+                  <div>
+                    <span className="inline-block rounded-full bg-blue-100 px-2.5 py-0.5 text-[11px] font-semibold text-blue-800 dark:bg-blue-950/80 dark:text-blue-300">
+                      Aplicativo (PWA)
+                    </span>
+                    <h3 id="titulo-modal-pwa" className="mt-0.5 text-lg font-bold">
+                      Instalar Estoque Delfes
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Crie um atalho com ícone oficial na tela inicial e abra como aplicativo.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setModalAberto(false)}
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                  aria-label="Fechar"
+                >
+                  ✕
+                </button>
+              </div>
+
+              {/* Seletor de dispositivo (auto-selecionado pela plataforma atual) */}
+              <div
+                role="tablist"
+                aria-label="Escolher dispositivo"
+                className="mt-4 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800/80"
+              >
+                {(
+                  [
+                    { id: "android", rotulo: "Android" },
+                    { id: "ios", rotulo: "iPhone / iPad" },
+                    { id: "desktop", rotulo: "Computador" },
+                  ] as const
+                ).map((aba) => {
+                  const ativa = plataformaAtiva === aba.id;
+                  return (
+                    <button
+                      key={aba.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={ativa}
+                      onClick={() => setAbaPlataforma(aba.id)}
+                      className={`h-9 rounded-lg text-xs font-semibold transition-colors ${
+                        ativa
+                          ? "bg-white text-blue-700 shadow-xs dark:bg-slate-900 dark:text-blue-400"
+                          : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
+                      }`}
+                    >
+                      {aba.rotulo}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="mt-4 space-y-3 text-sm">
+                {plataformaAtiva === "android" && (
+                  <>
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-800/50">
+                      <p className="font-semibold text-slate-900 dark:text-slate-100">
+                        Adicionar atalho na Tela Inicial (Android)
+                      </p>
+                      <ol className="mt-2.5 space-y-2 text-xs text-slate-600 dark:text-slate-300">
+                        <li className="flex gap-2">
+                          <span className="grid size-5 shrink-0 place-items-center rounded-full bg-blue-100 font-bold text-blue-800 dark:bg-blue-950 dark:text-blue-300">
+                            1
+                          </span>
+                          <span>
+                            Toque no menu{" "}
+                            <strong className="rounded bg-slate-200 px-1.5 py-0.5 text-slate-900 dark:bg-slate-700 dark:text-white">
+                              ⋮
+                            </strong>{" "}
+                            (três pontinhos) no canto superior direito do navegador (Chrome, Brave, Edge ou Samsung Internet).
+                          </span>
+                        </li>
+                        <li className="flex gap-2">
+                          <span className="grid size-5 shrink-0 place-items-center rounded-full bg-blue-100 font-bold text-blue-800 dark:bg-blue-950 dark:text-blue-300">
+                            2
+                          </span>
+                          <span>
+                            Toque em{" "}
+                            <strong className="text-blue-700 dark:text-blue-400">
+                              Adicionar à tela inicial
+                            </strong>{" "}
+                            ou{" "}
+                            <strong className="text-blue-700 dark:text-blue-400">
+                              Instalar aplicativo
+                            </strong>
+                            .
+                          </span>
+                        </li>
+                        <li className="flex gap-2">
+                          <span className="grid size-5 shrink-0 place-items-center rounded-full bg-blue-100 font-bold text-blue-800 dark:bg-blue-950 dark:text-blue-300">
+                            3
+                          </span>
+                          <span>
+                            Confirme tocando em <strong>Instalar</strong> ou <strong>Adicionar</strong>. O ícone do{" "}
+                            <strong>Estoque Delfes</strong> aparecerá junto aos seus aplicativos!
+                          </span>
+                        </li>
+                      </ol>
+                    </div>
+
+                    {!contextoSeguro && (
+                      <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                        <strong>Acesso via Wi-Fi local (HTTP):</strong> o Android libera o botão de 1 clique apenas em endereços{" "}
+                        <code>https://</code>, mas usando{" "}
+                        <strong>⋮ → Adicionar à tela inicial</strong> o atalho já é criado com o ícone oficial do Estoque Delfes.
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {plataformaAtiva === "ios" && (
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-800/50">
+                    <p className="font-semibold text-slate-900 dark:text-slate-100">
+                      Adicionar à Tela de Início (iPhone e iPad)
+                    </p>
+                    <ol className="mt-2.5 space-y-2.5 text-xs text-slate-600 dark:text-slate-300">
+                      <li className="flex gap-2">
+                        <span className="grid size-5 shrink-0 place-items-center rounded-full bg-blue-100 font-bold text-blue-800 dark:bg-blue-950 dark:text-blue-300">
+                          1
+                        </span>
+                        <span>
+                          Abra esta página no <strong>Safari</strong> (ou toque em Compartilhar no Chrome) e toque no botão{" "}
+                          <strong className="text-blue-700 dark:text-blue-400">
+                            Compartilhar <IconeCompartilharIos />
+                          </strong>{" "}
+                          na barra do navegador.
+                        </span>
+                      </li>
+                      <li className="flex gap-2">
+                        <span className="grid size-5 shrink-0 place-items-center rounded-full bg-blue-100 font-bold text-blue-800 dark:bg-blue-950 dark:text-blue-300">
+                          2
+                        </span>
+                        <span>
+                          Role a lista de opções para baixo e toque em{" "}
+                          <strong className="text-blue-700 dark:text-blue-400">
+                            Adicionar à Tela de Início
+                          </strong>
+                          .
+                        </span>
+                      </li>
+                      <li className="flex gap-2">
+                        <span className="grid size-5 shrink-0 place-items-center rounded-full bg-blue-100 font-bold text-blue-800 dark:bg-blue-950 dark:text-blue-300">
+                          3
+                        </span>
+                        <span>
+                          Toque em <strong>Adicionar</strong> no canto superior direito. Ao abrir pelo ícone, o sistema roda em tela cheia como um aplicativo!
+                        </span>
+                      </li>
+                    </ol>
+                  </div>
+                )}
+
+                {plataformaAtiva === "desktop" && (
+                  <>
+                    {/* Opção 1: Pelo Navegador (Chrome / Brave / Edge) */}
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-800/50">
+                      <p className="font-semibold text-slate-900 dark:text-slate-100">
+                        Opção 1 — Instalar pelo navegador (Chrome, Brave ou Edge)
+                      </p>
+                      <ol className="mt-2 list-inside list-decimal space-y-1 text-xs text-slate-600 dark:text-slate-300">
+                        <li>
+                          Olhe no canto direito da <strong>barra de endereço</strong> (ao lado da estrela de favoritos) e clique no ícone{" "}
+                          <strong className="text-blue-700 dark:text-blue-400">Instalar Estoque Delfes</strong> (computador com setinha).
+                        </li>
+                        <li>
+                          Ou abra o menu do navegador (<strong>⋮</strong> ou <strong>☰</strong>) →{" "}
+                          <strong>Salvar e compartilhar</strong> → <strong>Instalar página como app...</strong>
+                        </li>
+                      </ol>
+                    </div>
+
+                    {/* Opção 2: Criar Atalho Nativo no Linux (Área de Trabalho e Menu de Aplicativos) */}
+                    <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-4 dark:border-blue-900/50 dark:bg-blue-950/25">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="font-semibold text-slate-900 dark:text-slate-100">
+                          Opção 2 — Criar ícone direto na Área de Trabalho (Linux)
+                        </p>
+                        <button
+                          type="button"
+                          onClick={copiarComandoAtalhoLinux}
+                          className="h-8 rounded-lg bg-blue-700 px-3 text-xs font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
+                        >
+                          Copiar comando de atalho
+                        </button>
+                      </div>
+                      <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400">
+                        Cria automaticamente o aplicativo <strong>Estoque Delfes</strong> com o ícone oficial na sua Área de Trabalho e no Menu de Aplicativos do sistema, abrindo em modo janela dedicada (<code>--app</code>).
+                      </p>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    ocultarConviteInstalacao();
+                    setModalAberto(false);
+                  }}
+                  className="h-10 rounded-lg px-3 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                >
+                  Já uso como app, não mostrar mais
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModalAberto(false)}
+                  className="h-10 rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                >
+                  Entendi
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )
+      : null;
+
   return (
     <>
-      {variante === "menu" ? (
+      {variante === "banner-mobile" ? (
+        <div className="mb-4 flex items-center gap-3 rounded-xl border border-blue-200/80 bg-blue-50/80 p-3 md:hidden dark:border-blue-900/60 dark:bg-blue-950/35">
+          <LogoEstoque className="size-10" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+              Atalho na tela inicial
+            </p>
+            <p className="truncate text-xs text-slate-600 dark:text-slate-400">
+              {estadoPwa === "pronto"
+                ? "Instale com 1 toque como app"
+                : "Abra o Estoque Delfes como aplicativo"}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={acionarInstalacao}
+            className="h-9 shrink-0 rounded-lg bg-blue-700 px-3 text-xs font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
+          >
+            {estadoPwa === "pronto" ? "Instalar" : "Criar atalho"}
+          </button>
+          <button
+            type="button"
+            onClick={ocultarConviteInstalacao}
+            aria-label="Fechar convite de instalação"
+            className="grid size-8 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-blue-100 hover:text-slate-700 dark:hover:bg-blue-900/50 dark:hover:text-slate-200"
+          >
+            ✕
+          </button>
+        </div>
+      ) : variante === "menu" ? (
         <button
           type="button"
           onClick={acionarInstalacao}
           className="flex h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-blue-700 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus-visible:outline-blue-400"
         >
           <Icone nome="baixar" className="size-5 text-blue-700 dark:text-blue-400" />
-          Instalar como aplicativo
+          {plataformaDetectada === "desktop" ? "Instalar como aplicativo" : "Criar atalho no celular"}
         </button>
       ) : (
         <button
@@ -239,101 +559,7 @@ chmod +x ~/.local/share/applications/estoque-delfes.desktop && cp ~/.local/share
           <span>{estadoPwa === "pronto" ? "Instalar App (1 clique)" : "Instalar App"}</span>
         </button>
       )}
-
-      {/* Modal de instalação guiada com preview do ícone */}
-      {modalAberto && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="titulo-modal-pwa"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs"
-        >
-          <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex items-center gap-3.5">
-                <LogoEstoque className="size-14" />
-                <div>
-                  <span className="inline-block rounded-full bg-blue-100 px-2.5 py-0.5 text-[11px] font-semibold text-blue-800 dark:bg-blue-950/80 dark:text-blue-300">
-                    Web App Desktop (PWA)
-                  </span>
-                  <h3 id="titulo-modal-pwa" className="mt-0.5 text-lg font-bold">
-                    Instalar Estoque Delfes
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Abra direto da Área de Trabalho em janela exclusiva, sem barra de endereço.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setModalAberto(false)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-                aria-label="Fechar"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="mt-5 space-y-3 text-sm">
-              {/* Opção 1: Pelo Navegador (Chrome / Brave / Edge) */}
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-800/50">
-                <p className="font-semibold text-slate-900 dark:text-slate-100">
-                  Opção 1 — Instalar pelo navegador (Chrome, Brave ou Edge)
-                </p>
-                <ol className="mt-2 list-inside list-decimal space-y-1 text-xs text-slate-600 dark:text-slate-300">
-                  <li>
-                    Olhe no canto direito da <strong>barra de endereço</strong> (ao lado da estrela de favoritos) e clique no ícone{" "}
-                    <strong className="text-blue-700 dark:text-blue-400">Instalar Estoque Delfes</strong> (computador com setinha).
-                  </li>
-                  <li>
-                    Ou abra o menu do navegador (<strong>⋮</strong> ou <strong>☰</strong>) →{" "}
-                    <strong>Salvar e compartilhar</strong> → <strong>Instalar página como app...</strong>
-                  </li>
-                </ol>
-              </div>
-
-              {/* Opção 2: Criar Atalho Nativo no Linux (Área de Trabalho e Menu de Aplicativos) */}
-              <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-4 dark:border-blue-900/50 dark:bg-blue-950/25">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-semibold text-slate-900 dark:text-slate-100">
-                    Opção 2 — Criar ícone direto na Área de Trabalho (Linux)
-                  </p>
-                  <button
-                    type="button"
-                    onClick={copiarComandoAtalhoLinux}
-                    className="h-8 rounded-lg bg-blue-700 px-3 text-xs font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
-                  >
-                    Copiar comando de atalho
-                  </button>
-                </div>
-                <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400">
-                  Cria automaticamente o aplicativo <strong>Estoque Delfes</strong> com o ícone oficial na sua Área de Trabalho e no Menu de Aplicativos do sistema, abrindo em modo janela dedicada (<code>--app</code>).
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  ocultarConviteInstalacao();
-                  setModalAberto(false);
-                }}
-                className="h-10 rounded-lg px-3 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
-              >
-                Já uso como app, não mostrar mais
-              </button>
-              <button
-                type="button"
-                onClick={() => setModalAberto(false)}
-                className="h-10 rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-              >
-                Concluído
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {modal}
     </>
   );
 }

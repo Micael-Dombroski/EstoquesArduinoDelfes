@@ -9,8 +9,11 @@ export const metadata: Metadata = {
   applicationName: "Estoque Delfes",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "default",
+    statusBarStyle: "black-translucent",
     title: "Estoque Delfes",
+  },
+  other: {
+    "mobile-web-app-capable": "yes",
   },
   formatDetection: {
     telephone: false,
