@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
+    id: "/",
     name: "Estoque Delfes — Controle & Reposição Inteligente",
     short_name: "Estoque Delfes",
     description:
@@ -9,6 +10,7 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
+    display_override: ["standalone", "minimal-ui"],
     orientation: "any",
     background_color: "#0F172A",
     theme_color: "#1D4ED8",
@@ -33,7 +35,7 @@ export default function manifest(): MetadataRoute.Manifest {
         purpose: "any",
       },
       {
-        src: "/pwa-icon/512",
+        src: "/pwa-icon/maskable",
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",

@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { BotaoInstalarApp } from "@/components/instalar-app";
 import { Nav } from "@/components/nav";
 import { podeGerenciarUsuarios, useSessao } from "@/lib/auth";
 
@@ -46,6 +47,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <div className="min-h-dvh md:pl-16 lg:pl-64">
       <Nav />
       <main className="mx-auto w-full max-w-7xl px-4 pt-5 pb-[calc(5.5rem_+_env(safe-area-inset-bottom))] md:px-8 md:pt-8 md:pb-10">
+        <BotaoInstalarApp variante="banner-mobile" />
         {children}
       </main>
     </div>
