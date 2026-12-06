@@ -191,6 +191,7 @@ export type PedidoEntrada = {
     nome: string;
     valorMinimoPedido?: string | null;
   } | null;
+  solicitante?: { id?: number; nome: string; setor?: string | null } | null;
   itens?: ItemPedidoEntrada[];
   recebimentos?: RecebimentoEntrada[];
 };

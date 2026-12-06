@@ -37,6 +37,7 @@ const LINKS: LinkNav[] = [
   { href: "/recebimento", rotulo: "Recebimento (OC / NF)", curto: "Recebimento", icone: "caminhao", badge: "nf", apenasCompras: true },
   { href: "/produtos", rotulo: "Produtos", curto: "Produtos", icone: "lista" },
   { href: "/fornecedores", rotulo: "Fornecedores", curto: "Fornecedores", icone: "predio", ocultoSolicitante: true },
+  { href: "/exportar", rotulo: "Exportar planilhas", curto: "Exportar", icone: "baixar", ocultoSolicitante: true },
   { href: "/usuarios", rotulo: "Usuários", curto: "Usuários", icone: "usuarios", apenasSupervisor: true },
 ];
 

@@ -18,9 +18,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   );
 
   const rotaPermitidaSolicitante = pathname.startsWith("/saida") || pathname.startsWith("/produtos");
+  const rotaExportacaoBloqueada = pathname.startsWith("/exportar") && !["ALMOXARIFADO", "COMPRAS", "SUPERVISOR"].includes(usuario?.perfil ?? "");
   const bloqueadoSolicitante = usuario?.perfil === "SOLICITANTE" && !rotaPermitidaSolicitante;
   const bloqueadoSupervisor = pathname.startsWith("/usuarios") && !podeGerenciarUsuarios(usuario?.perfil);
-  const bloqueadoPorPerfil = bloqueadoSolicitante || bloqueadoSupervisor;
+  const bloqueadoPorPerfil = bloqueadoSolicitante || bloqueadoSupervisor || rotaExportacaoBloqueada;
 
   useEffect(() => {
     if (!hidratado) return;
@@ -30,8 +31,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       router.replace("/saida");
     } else if (bloqueadoSupervisor) {
       router.replace("/");
+    } else if (rotaExportacaoBloqueada) {
+      router.replace("/saida");
     }
-  }, [hidratado, autenticado, bloqueadoSolicitante, bloqueadoSupervisor, router]);
+  }, [hidratado, autenticado, bloqueadoSolicitante, bloqueadoSupervisor, rotaExportacaoBloqueada, router]);
 
   if (!hidratado || !autenticado || bloqueadoPorPerfil) {
     return null;
