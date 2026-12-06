@@ -4,8 +4,52 @@
 
 html {
   color-scheme: light;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html.dark {
   color-scheme: dark;
+}
+
+/* Remove o atraso de toque duplo e evita zoom acidental em controles */
+a,
+button,
+select,
+summary,
+label,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+/* iOS e alguns Androids dão zoom na tela ao focar campos com fonte menor que 16px.
+   No celular os campos ficam com 16px; de md para cima valem as classes de cada tela. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Entrada da folha do menu no celular. Usa keyframes (e não um transform fixo) para não virar
+   "bloco de contenção" dos elementos fixed lá dentro, como o modal de instalação. */
+@keyframes subir {
+  from {
+    transform: translateY(1.5rem);
+    opacity: 0;
+  }
+}
+
+.animar-subir {
+  animation: subir 0.18s ease-out;
 }

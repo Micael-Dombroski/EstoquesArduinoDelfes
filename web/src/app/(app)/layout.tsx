@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Nav } from "@/components/nav";
 import { podeGerenciarUsuarios, useSessao } from "@/lib/auth";
@@ -9,6 +9,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const { autenticado, usuario } = useSessao();
+  // Na hidratação a sessão ainda aparece como vazia (o servidor não lê o localStorage).
+  // Sem esperar, um F5 ou a abertura do app instalado cairia sempre em /login.
+  const hidratado = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
 
   const rotaPermitidaSolicitante = pathname.startsWith("/saida") || pathname.startsWith("/produtos");
   const bloqueadoSolicitante = usuario?.perfil === "SOLICITANTE" && !rotaPermitidaSolicitante;
@@ -16,6 +23,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const bloqueadoPorPerfil = bloqueadoSolicitante || bloqueadoSupervisor;
 
   useEffect(() => {
+    if (!hidratado) return;
     if (!autenticado) {
       router.replace("/login");
     } else if (bloqueadoSolicitante) {
@@ -23,16 +31,20 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     } else if (bloqueadoSupervisor) {
       router.replace("/");
     }
-  }, [autenticado, bloqueadoSolicitante, bloqueadoSupervisor, router]);
+  }, [hidratado, autenticado, bloqueadoSolicitante, bloqueadoSupervisor, router]);
 
-  if (!autenticado || bloqueadoPorPerfil) {
+  if (!hidratado || !autenticado || bloqueadoPorPerfil) {
     return null;
   }
 
+  // Menu lateral: 64px (só ícones) em tablet, 256px em telas largas. No celular a navegação é a barra inferior.
+  // Cada tela escolhe a própria largura máxima (max-w-*); aqui o limite só impede linhas gigantes em monitores ultrawide.
   return (
-    <div className="min-h-screen md:pl-60">
+    <div className="min-h-dvh md:pl-16 lg:pl-64">
       <Nav />
-      <main className="mx-auto max-w-4xl p-4 pb-24 md:p-8">{children}</main>
+      <main className="mx-auto w-full max-w-7xl px-4 pt-5 pb-[calc(5.5rem_+_env(safe-area-inset-bottom))] md:px-8 md:pt-8 md:pb-10">
+        {children}
+      </main>
     </div>
   );
 }

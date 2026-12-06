@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
+import { Icone } from "@/components/icones";
 
 interface BeforeInstallPromptEvent extends Event {
   readonly platforms: string[];
@@ -15,6 +16,7 @@ interface BeforeInstallPromptEvent extends Event {
 // Armazena o evento no escopo do módulo para não perder ao navegar entre /login e /
 let promptDiferidoGlobal: BeforeInstallPromptEvent | null = null;
 let instaladoGlobal = false;
+const CHAVE_OCULTAR_PWA = "estoque:pwa_ocultar_instalacao";
 const ouvintes = new Set<() => void>();
 
 function notificarOuvintes() {
@@ -47,15 +49,29 @@ function inscreverPwa(cb: () => void) {
   };
 }
 
+// "standalone": rodando como app. "oculto": o usuário pediu para não ver mais o convite.
+// "pronto": o navegador liberou a instalação em 1 clique. "web": aba comum do navegador.
 function lerSnapshotPwa() {
   if (typeof window === "undefined") return "web";
-  const emStandalone =
+  // Atalhos criados com --app (Linux) e PWAs no iOS nem sempre reportam "standalone".
+  const modos = ["standalone", "minimal-ui", "fullscreen", "window-controls-overlay"];
+  const emModoApp =
     instaladoGlobal ||
-    window.matchMedia("(display-mode: standalone)").matches ||
-    window.matchMedia("(display-mode: window-controls-overlay)").matches;
-  if (emStandalone) return "standalone";
+    modos.some((m) => window.matchMedia(`(display-mode: ${m})`).matches) ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  if (emModoApp) return "standalone";
+  try {
+    if (window.localStorage.getItem(CHAVE_OCULTAR_PWA) === "true") return "oculto";
+  } catch {}
   if (promptDiferidoGlobal) return "pronto";
   return "web";
+}
+
+function ocultarConviteInstalacao() {
+  try {
+    window.localStorage.setItem(CHAVE_OCULTAR_PWA, "true");
+  } catch {}
+  notificarOuvintes();
 }
 
 function lerSnapshotServidor() {
@@ -158,7 +174,7 @@ export function LogoEstoque({ className = "size-9" }: { className?: string }) {
   );
 }
 
-export function BotaoInstalarApp({ variante = "sidebar" }: { variante?: "sidebar" | "compacto" }) {
+export function BotaoInstalarApp({ variante = "compacto" }: { variante?: "compacto" | "menu" }) {
   const estadoPwa = useSyncExternalStore(inscreverPwa, lerSnapshotPwa, lerSnapshotServidor);
   const [modalAberto, setModalAberto] = useState(false);
 
@@ -199,26 +215,21 @@ chmod +x ~/.local/share/applications/estoque-delfes.desktop && cp ~/.local/share
     toast.success("Comando copiado! Cole no terminal para criar o ícone na Área de Trabalho e no Menu.");
   }
 
-  if (estadoPwa === "standalone") {
-    if (variante === "compacto") {
-      return (
-        <span className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 text-xs font-medium text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
-          <span className="size-2 rounded-full bg-emerald-500" />
-          Modo App
-        </span>
-      );
-    }
-    return (
-      <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300">
-        <span className="size-2 shrink-0 rounded-full bg-emerald-500" />
-        <span className="font-medium">App Desktop Ativo</span>
-      </div>
-    );
-  }
+  // Já está usando como app (ou pediu para não ver o convite): não mostra nada.
+  if (estadoPwa === "standalone" || estadoPwa === "oculto") return null;
 
   return (
     <>
-      {variante === "compacto" ? (
+      {variante === "menu" ? (
+        <button
+          type="button"
+          onClick={acionarInstalacao}
+          className="flex h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-blue-700 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus-visible:outline-blue-400"
+        >
+          <Icone nome="baixar" className="size-5 text-blue-700 dark:text-blue-400" />
+          Instalar como aplicativo
+        </button>
+      ) : (
         <button
           type="button"
           onClick={acionarInstalacao}
@@ -227,33 +238,6 @@ chmod +x ~/.local/share/applications/estoque-delfes.desktop && cp ~/.local/share
           <LogoEstoque className="size-5" />
           <span>{estadoPwa === "pronto" ? "Instalar App (1 clique)" : "Instalar App"}</span>
         </button>
-      ) : (
-        <div className="rounded-lg border border-blue-200/80 bg-gradient-to-br from-blue-50/90 to-slate-50 p-2.5 dark:border-blue-900/50 dark:from-blue-950/40 dark:to-slate-900">
-          <div className="flex items-center gap-2.5">
-            <LogoEstoque className="size-9" />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
-                App Estoque Delfes
-              </p>
-              <p className="truncate text-[11px] text-slate-600 dark:text-slate-400">
-                {estadoPwa === "pronto"
-                  ? "Pronto para instalar com 1 clique"
-                  : "Acesso rápido na área de trabalho"}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={acionarInstalacao}
-            className="mt-2 flex h-8 w-full items-center justify-center gap-1.5 rounded-md bg-blue-700 px-3 text-xs font-semibold text-white transition-colors hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
-          >
-            <svg viewBox="0 0 20 20" fill="currentColor" className="size-3.5">
-              <path d="M10.75 2.75a.75.75 0 0 0-1.5 0v8.614L6.295 8.235a.75.75 0 1 0-1.09 1.03l4.25 4.5a.75.75 0 0 0 1.09 0l4.25-4.5a.75.75 0 0 0-1.09-1.03l-2.955 3.129V2.75Z" />
-              <path d="M3.5 12.75a.75.75 0 0 0-1.5 0v2.5A2.75 2.75 0 0 0 4.75 18h10.5A2.75 2.75 0 0 0 18 15.25v-2.5a.75.75 0 0 0-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5Z" />
-            </svg>
-            <span>Instalar como Aplicativo</span>
-          </button>
-        </div>
       )}
 
       {/* Modal de instalação guiada com preview do ícone */}
@@ -264,7 +248,7 @@ chmod +x ~/.local/share/applications/estoque-delfes.desktop && cp ~/.local/share
           aria-labelledby="titulo-modal-pwa"
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs"
         >
-          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+          <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-center gap-3.5">
                 <LogoEstoque className="size-14" />
@@ -328,7 +312,17 @@ chmod +x ~/.local/share/applications/estoque-delfes.desktop && cp ~/.local/share
               </div>
             </div>
 
-            <div className="mt-5 flex justify-end">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  ocultarConviteInstalacao();
+                  setModalAberto(false);
+                }}
+                className="h-10 rounded-lg px-3 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+              >
+                Já uso como app, não mostrar mais
+              </button>
               <button
                 type="button"
                 onClick={() => setModalAberto(false)}

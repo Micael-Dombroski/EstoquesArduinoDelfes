@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useTema } from "@/app/providers";
+import { Icone } from "@/components/icones";
 import { BotaoInstalarApp, LogoEstoque } from "@/components/instalar-app";
 import { api } from "@/lib/api";
 import { ROTULO_PERFIL, salvarSessao, type Sessao } from "@/lib/auth";
@@ -44,6 +45,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [carregando, setCarregando] = useState(false);
+  const [mostrarSenha, setMostrarSenha] = useState(false);
 
   const [loginRapidoOculto, setLoginRapidoOculto] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
@@ -157,19 +159,19 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center p-4">
+    <div className="flex min-h-dvh flex-col items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
       <div
         className={`mb-4 flex w-full flex-wrap items-center justify-between gap-3 ${
-          exibirPainelRapido ? "max-w-2xl" : "max-w-md"
+          exibirPainelRapido ? "max-w-4xl" : "max-w-md"
         }`}
       >
         <div className="flex items-center gap-3">
           <LogoEstoque className="size-11" />
           <div>
             <h1 className="text-2xl font-bold leading-tight">Estoque Delfes</h1>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
+            <p className="text-sm text-slate-600 dark:text-slate-400">
               {exibirPainelRapido
-                ? "Entre com sua conta ou escolha um acesso salvo ao lado"
+                ? "Entre com sua conta ou escolha um acesso salvo"
                 : "Entre com seu e-mail e senha para acessar o sistema"}
             </p>
           </div>
@@ -188,13 +190,13 @@ export default function LoginPage() {
 
       <div
         className={`grid w-full gap-6 ${
-          exibirPainelRapido ? "max-w-2xl md:grid-cols-2" : "max-w-md grid-cols-1"
+          exibirPainelRapido ? "max-w-4xl md:grid-cols-2 md:items-start" : "max-w-md grid-cols-1"
         }`}
       >
         {/* Formulário de login */}
         <form
           onSubmit={aoSubmeter}
-          className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+          className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6 dark:border-slate-800 dark:bg-slate-900"
         >
           <div className="space-y-4">
             <h2 className="text-lg font-semibold">Acesso com credenciais</h2>
@@ -205,11 +207,15 @@ export default function LoginPage() {
               <input
                 id="email"
                 type="email"
+                inputMode="email"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="usuario@estoque.local"
-                className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-blue-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus-visible:outline-blue-400"
+                className="h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-blue-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus-visible:outline-blue-400"
               />
             </div>
 
@@ -217,22 +223,34 @@ export default function LoginPage() {
               <label htmlFor="senha" className="mb-1.5 block text-sm font-medium">
                 Senha
               </label>
-              <input
-                id="senha"
-                type="password"
-                required
-                value={senha}
-                onChange={(e) => setSenha(e.target.value)}
-                placeholder="••••••"
-                className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-blue-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus-visible:outline-blue-400"
-              />
+              <div className="relative">
+                <input
+                  id="senha"
+                  type={mostrarSenha ? "text" : "password"}
+                  autoComplete="current-password"
+                  required
+                  value={senha}
+                  onChange={(e) => setSenha(e.target.value)}
+                  placeholder="••••••"
+                  className="h-12 w-full rounded-lg border border-slate-300 bg-white pr-12 pl-3 text-sm focus-visible:outline-2 focus-visible:outline-blue-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus-visible:outline-blue-400"
+                />
+                <button
+                  type="button"
+                  onClick={() => setMostrarSenha((v) => !v)}
+                  aria-label={mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
+                  aria-pressed={mostrarSenha}
+                  className="absolute top-1/2 right-1 grid size-10 -translate-y-1/2 place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-blue-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200 dark:focus-visible:outline-blue-400"
+                >
+                  <Icone nome={mostrarSenha ? "olhoFechado" : "olho"} className="size-5" />
+                </button>
+              </div>
             </div>
           </div>
 
           <button
             type="submit"
             disabled={carregando}
-            className="mt-6 h-11 w-full rounded-lg bg-blue-700 font-medium text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500"
+            className="mt-6 h-12 w-full rounded-lg bg-blue-700 font-medium text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500"
           >
             {carregando ? "Entrando..." : "Entrar"}
           </button>
@@ -242,21 +260,11 @@ export default function LoginPage() {
         {exibirPainelRapido && (
           <section
             aria-label="Acessos rápidos salvos"
-            className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+            className="order-first rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6 dark:border-slate-800 dark:bg-slate-900 md:order-none"
           >
-            <div className="mb-1 flex items-center justify-between gap-2">
-              <h2 className="text-lg font-semibold">Entrar com 1 clique</h2>
-              <button
-                type="button"
-                onClick={removerPainelLoginRapido}
-                className="rounded-md px-2 py-1 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-red-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-red-400"
-                title="Remover todos os logins rápidos"
-              >
-                Remover login rápido
-              </button>
-            </div>
-            <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">
-              Clique em uma conta salva para entrar diretamente ou remova no <strong>✕</strong>:
+            <h2 className="mb-1 text-lg font-semibold">Entrar com 1 clique</h2>
+            <p className="mb-4 text-sm text-slate-600 dark:text-slate-400">
+              Toque em uma conta para entrar direto. Use o ✕ para tirá-la da lista.
             </p>
 
             <div className="space-y-2.5">
@@ -278,7 +286,7 @@ export default function LoginPage() {
                           { destino: destinoPadrao(c.perfil), origemRapida: true },
                         );
                       }}
-                      className="flex flex-1 flex-col items-start gap-1 p-3 pr-9 text-left disabled:opacity-60"
+                      className="flex min-w-0 flex-1 flex-col items-start gap-1 p-3 pr-12 text-left disabled:opacity-60"
                     >
                       <div className="flex w-full items-center justify-between gap-2">
                         <span className="text-sm font-semibold">{c.nome}</span>
@@ -286,15 +294,15 @@ export default function LoginPage() {
                           {info.nome}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">{c.email}</p>
-                      <p className="text-xs text-slate-600 dark:text-slate-400">{info.descricao}</p>
+                      <p className="max-w-full truncate text-[13px] text-slate-500 dark:text-slate-400">{c.email}</p>
+                      <p className="hidden text-[13px] text-slate-600 sm:block dark:text-slate-400">{info.descricao}</p>
                     </button>
                     <button
                       type="button"
                       onClick={() => removerContaRapida(c.email)}
                       aria-label={`Remover login rápido de ${c.nome}`}
                       title={`Remover ${c.nome} do login rápido`}
-                      className="absolute top-2.5 right-2 flex size-6 items-center justify-center rounded-md text-xs text-slate-400 hover:bg-red-100 hover:text-red-700 dark:hover:bg-red-950/60 dark:hover:text-red-400"
+                      className="absolute top-1.5 right-1.5 flex size-9 items-center justify-center rounded-md text-sm text-slate-400 hover:bg-red-100 hover:text-red-700 dark:hover:bg-red-950/60 dark:hover:text-red-400"
                     >
                       ✕
                     </button>
@@ -302,6 +310,14 @@ export default function LoginPage() {
                 );
               })}
             </div>
+
+            <button
+              type="button"
+              onClick={removerPainelLoginRapido}
+              className="mt-4 h-10 rounded-md px-2 text-sm font-medium text-slate-500 hover:bg-slate-100 hover:text-red-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-red-400"
+            >
+              Remover todos os logins rápidos
+            </button>
           </section>
         )}
       </div>
@@ -339,7 +355,7 @@ export default function LoginPage() {
               <button
                 type="button"
                 onClick={recusarSalvarLoginRapido}
-                className="h-10 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                className="h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               >
                 Agora não
               </button>
@@ -347,7 +363,7 @@ export default function LoginPage() {
                 type="button"
                 autoFocus
                 onClick={confirmarSalvarLoginRapido}
-                className="h-10 rounded-lg bg-blue-700 px-4 text-sm font-medium text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
+                className="h-11 rounded-lg bg-blue-700 px-4 text-sm font-medium text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
               >
                 Salvar login rápido
               </button>

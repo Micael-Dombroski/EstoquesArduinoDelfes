@@ -8,6 +8,15 @@ export function normaliza(texto: string): string {
   return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 }
 
+// Busca tolerante: todas as palavras digitadas precisam aparecer em algum dos campos (em qualquer ordem).
+// Ex.: "inox parafuso" acha "Parafuso inox 5 mm".
+export function casaBusca(termo: string, ...campos: (string | null | undefined)[]): boolean {
+  const palavras = normaliza(termo).split(/\s+/).filter(Boolean);
+  if (palavras.length === 0) return true;
+  const alvo = normaliza(campos.filter(Boolean).join(" "));
+  return palavras.every((palavra) => alvo.includes(palavra));
+}
+
 export type Semaforo = "critico" | "atencao" | "ok";
 
 export function semaforo(saldo: string, ponto: string): Semaforo {
