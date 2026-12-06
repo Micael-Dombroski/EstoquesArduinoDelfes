@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useTema } from "@/app/providers";
@@ -61,7 +61,14 @@ export default function LoginPage() {
     destino: string;
   } | null>(null);
 
-  const exibirPainelRapido = !loginRapidoOculto && contasRapidas.length > 0;
+  // O servidor não enxerga o localStorage: sem esperar a hidratação, o painel de acessos rápidos
+  // aparecia só no cliente e o React acusava diferença entre o HTML do servidor e o do navegador.
+  const hidratado = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+  const exibirPainelRapido = hidratado && !loginRapidoOculto && contasRapidas.length > 0;
 
   function persistirContas(novas: ContaLoginRapido[]) {
     setContasRapidas(novas);
