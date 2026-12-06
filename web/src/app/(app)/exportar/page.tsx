@@ -51,6 +51,12 @@ export default function ExportarPage() {
   const quantidadeSelecionada = selecionados.length;
   const periodoValido = de <= ate;
   const resumoSelecao = useMemo(() => OPCOES.filter((o) => selecionados.includes(o.id)).map((o) => o.titulo), [selecionados]);
+  const periodosRapidos = [
+    { t: "Este mês", d: primeiroDiaMes(), a: hoje() },
+    { t: "Últimos 30 dias", d: (() => { const x = new Date(); x.setDate(x.getDate() - 29); return x.toLocaleDateString("en-CA"); })(), a: hoje() },
+    { t: "Este ano", d: `${new Date().getFullYear()}-01-01`, a: hoje() },
+  ];
+  const periodoRapidoAtivo = periodosRapidos.find((p) => p.d === de && p.a === ate);
 
   function alternar(id: Conjunto) { setSelecionados((atual) => atual.includes(id) ? atual.filter((x) => x !== id) : [...atual, id]); }
 
@@ -164,7 +170,32 @@ export default function ExportarPage() {
       <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
         <h2 className="font-semibold text-slate-900 dark:text-slate-100">2. Defina o período</h2><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Aplicado aos movimentos, retiradas, compras e recebimentos. A posição de estoque sempre representa o momento da exportação.</p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2"><label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Data inicial<input type="date" value={de} max={ate} onChange={(e) => setDe(e.target.value)} className="mt-1.5 block h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"/></label><label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Data final<input type="date" value={ate} min={de} max={hoje()} onChange={(e) => setAte(e.target.value)} className="mt-1.5 block h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"/></label></div>
-        <div className="mt-4 flex flex-wrap gap-2">{[{t:"Este mês",d:primeiroDiaMes(),a:hoje()},{t:"Últimos 30 dias",d:(()=>{const x=new Date();x.setDate(x.getDate()-29);return x.toLocaleDateString("en-CA")})(),a:hoje()},{t:"Este ano",d:`${new Date().getFullYear()}-01-01`,a:hoje()}].map((p)=><button key={p.t} type="button" onClick={()=>{setDe(p.d);setAte(p.a)}} className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">{p.t}</button>)}</div>
+         <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="Atalhos de período">
+           {periodosRapidos.map((p) => {
+             const ativo = periodoRapidoAtivo?.t === p.t;
+             return (
+               <button
+                 key={p.t}
+                 type="button"
+                 aria-pressed={ativo}
+                 onClick={() => { setDe(p.d); setAte(p.a); }}
+                 className={`inline-flex min-h-9 items-center rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                   ativo
+                     ? "border-blue-600 bg-blue-600 text-white shadow-sm dark:border-blue-500 dark:bg-blue-500 dark:text-white"
+                     : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:bg-blue-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-blue-700 dark:hover:bg-slate-800"
+                 }`}
+               >
+                 {p.t}
+               </button>
+             );
+           })}
+           {!periodoRapidoAtivo && (
+             <span className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-amber-400 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 ring-2 ring-amber-200 dark:border-amber-500 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-900/70">
+               <Icone nome="lapis" className="size-3.5" />
+               Personalizado
+             </span>
+           )}
+         </div>
       </section>
 
       <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
